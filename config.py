@@ -8,10 +8,10 @@
 
 import os
 
-api_id = int(os.environ.get("API_ID", ""))
-api_hash = os.environ.get("API_HASH", "")
+api_id = int(os.environ.get("API_ID", "22518279"))
+api_hash = os.environ.get("API_HASH", "61e5cc94bc5e6318643707054e54caf4")
 bot_token = os.environ.get("BOT_TOKEN", "")
-auth_users = [int(x.strip()) for x in os.environ.get("AUTH_USERS", "").split(",") if x.strip().isdigit()]
+auth_users = [int(x.strip()) for x in os.environ.get("AUTH_USERS", "8909902924").split(",") if x.strip().isdigit()]
 
 if not api_id: raise ValueError("Set API_ID env var!")
 if not api_hash: raise ValueError("Set API_HASH env var!")
