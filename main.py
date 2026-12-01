@@ -21,6 +21,36 @@ from two import register_cpwp_handlers
 from three import register_appxwp_handlers
 
 
+# FIX: pyrogram's sync.py wraps pyromod's patched methods with async_to_sync,
+# which breaks them (handler runs in executor thread -> "A coroutine object is required").
+# We run fully async, so restore the original (unwrapped) functions.
+def _unwrap_pyrogram_sync():
+    import inspect
+    import pyrogram.handlers as _h
+
+    targets = [Client]
+    for _n in dir(_h):
+        _c = getattr(_h, _n)
+        if inspect.isclass(_c):
+            targets.append(_c)
+
+    for cls in targets:
+        for name, val in list(vars(cls).items()):
+            if getattr(val, "__name__", "") != "async_to_sync_wrap":
+                continue
+            for cell in (val.__closure__ or ()):
+                try:
+                    orig = cell.cell_contents
+                except ValueError:
+                    continue
+                if callable(orig) and getattr(orig, "__name__", None) == name:
+                    setattr(cls, name, orig)
+                    break
+
+
+_unwrap_pyrogram_sync()
+
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s"
