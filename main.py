@@ -4,6 +4,12 @@ import logging
 import os
 import threading
 
+# FIX: pyrogram's sync wrapper captures the event loop at import time.
+# Create & set our own loop BEFORE importing pyrogram/pyromod and run main()
+# on that SAME loop (asyncio.run() made a new loop -> "A coroutine object is required").
+MAIN_LOOP = asyncio.new_event_loop()
+asyncio.set_event_loop(MAIN_LOOP)
+
 from pyrogram import Client, filters, idle
 from pyromod import listen
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
@@ -161,4 +167,7 @@ async def main():
 # --- ENTRY POINT ---
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        MAIN_LOOP.run_until_complete(main())
+    finally:
+        MAIN_LOOP.close()
