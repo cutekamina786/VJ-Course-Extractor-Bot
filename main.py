@@ -41,112 +41,117 @@ def run_web():
     )
 
 
+# Start Flask in background
 threading.Thread(
     target=run_web,
     daemon=True
 ).start()
 
 
-# --- BOT CLIENT INITIALIZATION ---
+# --- CORE COMMAND HANDLERS ---
 
-bot = Client(
-    "techvjbot",
-    api_id=api_id,
-    api_hash=api_hash,
-    bot_token=bot_token
-)
+def register_core_handlers(bot):
 
+    @bot.on_message(filters.command(["start"]))
+    async def start(client: Client, message: Message):
+        await message.reply_text(
+            "**🎉 Bot Is Running... 🚀**\n\n"
+            "**🧑‍💻 Use /help to see available extractors & instructions.**"
+        )
 
-# --- COMMAND HANDLERS ---
+    @bot.on_message(filters.command(["help"]))
+    async def help_command(client: Client, message: Message):
 
-@bot.on_message(filters.command(["start"]))
-async def start(bot: Client, message: Message):
-    await message.reply_text(
-        "**🎉 Bot Is Running... 🚀**\n\n"
-        "**🧑‍💻 Use /help to see available extractors & instructions.**"
-    )
+        help_text = (
+            "**📖 HOW THIS BOT WORKS & WHAT IT EXTRACTS 📖**\n\n"
 
+            "<blockquote>This bot extracts course content "
+            "(videos, PDFs, images, and notes) from supported "
+            "education platforms and generates structured `.txt` "
+            "files containing video streaming links and material URLs.</blockquote>\n\n"
 
-@bot.on_message(filters.command(["help"]))
-async def help(bot: Client, message: Message):
+            "--------------------------------------------------\n"
 
-    help_text = (
-        "**📖 HOW THIS BOT WORKS & WHAT IT EXTRACTS 📖**\n\n"
+            "**🚀 1. Physics Wallah**\n"
+            "<blockquote>• **Extracts:** Free preview batches & purchased batch content.</blockquote>\n"
+            "<blockquote>• **How it works:** Requires your PW Auth Token or credentials to access content you are authorized to use.</blockquote>\n\n"
 
-        "<blockquote>This bot extracts course content "
-        "(videos, PDFs, images, and notes) from supported "
-        "education platforms and generates structured `.txt` "
-        "files containing video streaming links and material URLs.</blockquote>\n\n"
+            "**📘 2. Classplus**\n"
+            "<blockquote>• **Extracts:** Authorized course previews and purchased courses.</blockquote>\n"
+            "<blockquote>• **How it works:** Enter the app ORG Code + Phone Number/OTP or Access Token.</blockquote>\n\n"
 
-        "--------------------------------------------------\n"
+            "**📒 3. Appx**\n"
+            "<blockquote>• **Extracts:** Free demo lectures, free course previews, & purchased user batches.</blockquote>\n"
+            "<blockquote>• **How it works:** Works via Appx API using authorized credentials.</blockquote>\n"
 
-        "**🚀 1. Physics Wallah**\n"
-        "<blockquote>• **Extracts:** Free preview batches & purchased batch content.</blockquote>\n"
-        "<blockquote>• **How it works:** Requires your PW Auth Token or credentials to access content you are authorized to use.</blockquote>\n\n"
+            "--------------------------------------------------\n\n"
 
-        "**📘 2. Classplus**\n"
-        "<blockquote>• **Extracts:** Authorized course previews and purchased courses.</blockquote>\n"
-        "<blockquote>• **How it works:** Enter the app ORG Code + Phone Number/OTP or Access Token.</blockquote>\n\n"
+            "**👇 Choose your platform below to start:**"
+        )
 
-        "**📒 3. Appx**\n"
-        "<blockquote>• **Extracts:** Free demo lectures, free course previews, & purchased user batches.</blockquote>\n"
-        "<blockquote>• **How it works:** Works via Appx API using authorized credentials.</blockquote>\n"
-
-        "--------------------------------------------------\n\n"
-
-        "**👇 Choose your platform below to start:**"
-    )
-
-    keyboard = [
-        [
-            InlineKeyboardButton(
-                "🚀 Physics Wallah 🚀",
-                callback_data="pwwp"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "📘 Classplus 📘",
-                callback_data="cpwp"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "📒 Appx 📒",
-                callback_data="appxwp"
-            )
+        keyboard = [
+            [
+                InlineKeyboardButton(
+                    "🚀 Physics Wallah 🚀",
+                    callback_data="pwwp"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    "📘 Classplus 📘",
+                    callback_data="cpwp"
+                )
+            ],
+            [
+                InlineKeyboardButton(
+                    "📒 Appx 📒",
+                    callback_data="appxwp"
+                )
+            ]
         ]
-    ]
 
-    await message.reply_text(
-        help_text,
-        reply_markup=InlineKeyboardMarkup(keyboard)
-    )
-
-
-# --- REGISTER ENGINE HANDLERS ---
-
-register_pwwp_handlers(bot)
-register_cpwp_handlers(bot)
-register_appxwp_handlers(bot)
+        await message.reply_text(
+            help_text,
+            reply_markup=InlineKeyboardMarkup(keyboard)
+        )
 
 
 # --- ASYNC BOT STARTUP ---
 
 async def main():
 
+    bot = None
+
     try:
+        # IMPORTANT: Create Client inside the running event loop
+        bot = Client(
+            "techvjbot",
+            api_id=api_id,
+            api_hash=api_hash,
+            bot_token=bot_token
+        )
+
+        # Register core commands
+        register_core_handlers(bot)
+
+        # Register engine handlers
+        register_pwwp_handlers(bot)
+        register_cpwp_handlers(bot)
+        register_appxwp_handlers(bot)
+
+        # Start bot
         await bot.start()
 
         logging.info("Bot started successfully!")
 
+        # Keep bot running
         await idle()
 
     except Exception:
         logging.exception("Bot runtime error")
 
     finally:
-        if bot.is_connected:
+        if bot is not None and bot.is_connected:
             await bot.stop()
 
         logging.info("Bot stopped.")
