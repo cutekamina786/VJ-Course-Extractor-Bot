@@ -5,6 +5,7 @@ import os
 import threading
 
 from pyrogram import Client, filters, idle
+from pyromod import listen
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from pyromod import listen
 
